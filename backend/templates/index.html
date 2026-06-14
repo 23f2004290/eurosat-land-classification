@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EuroSAT — Land Classification</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header class="site-header">
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-icon">🛰️</span>
+      <div>
+        <span class="logo-title">EuroSAT</span>
+        <span class="logo-sub">Land Classification</span>
+      </div>
+    </div>
+    <nav class="header-nav">
+      <a href="#classifier" class="nav-link">Classifier</a>
+      <a href="#classes"    class="nav-link">Land Types</a>
+      <a href="#about"      class="nav-link">About</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ── Hero ── -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <div class="hero-badge">Powered by CNN · Sentinel-2 Data</div>
+    <h1 class="hero-title">
+      See the Earth<br>
+      <span class="hero-accent">from above.</span>
+    </h1>
+    <p class="hero-desc">
+      Upload any satellite image and our deep learning model instantly identifies
+      the land-use type — from dense forests to urban highways.
+    </p>
+    <a href="#classifier" class="btn-primary">Classify an Image →</a>
+  </div>
+  <div class="hero-visual">
+    <div class="globe-grid">
+      <div class="grid-cell" style="--c:#2d6a4f"></div>
+      <div class="grid-cell" style="--c:#c9a84c"></div>
+      <div class="grid-cell" style="--c:#457b9d"></div>
+      <div class="grid-cell" style="--c:#74c69d"></div>
+      <div class="grid-cell" style="--c:#023e8a"></div>
+      <div class="grid-cell" style="--c:#e76f51"></div>
+      <div class="grid-cell" style="--c:#95d5b2"></div>
+      <div class="grid-cell" style="--c:#6c757d"></div>
+      <div class="grid-cell" style="--c:#e9c46a"></div>
+      <div class="grid-cell" style="--c:#4cc9f0"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Classifier ── -->
+<section class="classifier-section" id="classifier">
+  <div class="section-inner">
+    <div class="section-label">Land Use Classifier</div>
+    <h2 class="section-title">Upload a Satellite Image</h2>
+    <p class="section-desc">Supports JPG, PNG, TIFF. Best results with 64×64 px or larger Sentinel-2 patches.</p>
+
+    <div class="upload-area" id="uploadArea">
+      <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.tif,.tiff,.bmp" hidden>
+      <div class="upload-icon">📡</div>
+      <p class="upload-text">Drag & drop your image here</p>
+      <p class="upload-sub">or</p>
+      <button class="btn-outline" onclick="document.getElementById('fileInput').click()">Browse File</button>
+    </div>
+
+    <!-- Preview -->
+    <div class="preview-box" id="previewBox" style="display:none">
+      <img id="previewImg" src="" alt="Preview">
+      <div class="preview-meta" id="previewMeta"></div>
+    </div>
+
+    <!-- Classify Button -->
+    <div class="classify-row" id="classifyRow" style="display:none">
+      <button class="btn-primary btn-large" id="classifyBtn" onclick="classifyImage()">
+        <span class="btn-icon">🔍</span> Classify Image
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-box" id="loadingBox" style="display:none">
+      <div class="spinner"></div>
+      <p>Analysing satellite data…</p>
+    </div>
+
+    <!-- Error -->
+    <div class="error-box" id="errorBox" style="display:none">
+      <span>⚠️</span> <span id="errorMsg"></span>
+    </div>
+
+    <!-- Result -->
+    <div class="result-card" id="resultCard" style="display:none">
+      <div class="result-header">
+        <div class="result-badge" id="resultBadge"></div>
+        <div>
+          <div class="result-label">Detected Land Use</div>
+          <div class="result-class" id="resultClass"></div>
+          <div class="result-desc"  id="resultDesc"></div>
+        </div>
+        <div class="result-conf-wrap">
+          <div class="conf-value" id="confValue"></div>
+          <div class="conf-label">Confidence</div>
+          <div class="conf-ring" id="confRing">
+            <svg viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="34" class="ring-bg"/>
+              <circle cx="40" cy="40" r="34" class="ring-fg" id="ringFg"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="breakdown-title">Top Predictions</div>
+      <div class="breakdown-list" id="breakdownList"></div>
+
+      <button class="btn-outline btn-sm" onclick="resetClassifier()">← Classify Another</button>
+    </div>
+  </div>
+</section>
+
+<!-- ── Land Type Cards ── -->
+<section class="classes-section" id="classes">
+  <div class="section-inner">
+    <div class="section-label">10 Land-Use Classes</div>
+    <h2 class="section-title">What Can It Detect?</h2>
+    <div class="class-grid" id="classGrid">
+      <!-- populated by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- ── About ── -->
+<section class="about-section" id="about">
+  <div class="section-inner about-inner">
+    <div>
+      <div class="section-label">About the Model</div>
+      <h2 class="section-title">How It Works</h2>
+      <div class="about-steps">
+        <div class="about-step">
+          <div class="step-num">01</div>
+          <div>
+            <strong>Input</strong>
+            <p>Upload any satellite image patch.</p>
+          </div>
+        </div>
+        <div class="about-step">
+          <div class="step-num">02</div>
+          <div>
+            <strong>Preprocessing</strong>
+            <p>Image is resized to 64×64 px and pixel values are normalised to [0,1].</p>
+          </div>
+        </div>
+        <div class="about-step">
+          <div class="step-num">03</div>
+          <div>
+            <strong>CNN Inference</strong>
+            <p>A 4-block Convolutional Neural Network extracts spatial features and classifies.</p>
+          </div>
+        </div>
+        <div class="about-step">
+          <div class="step-num">04</div>
+          <div>
+            <strong>Output</strong>
+            <p>Predicted land-use class with confidence scores across all 10 categories.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="about-stat-panel">
+      <div class="stat-item">
+        <div class="stat-num">27,000</div>
+        <div class="stat-lbl">Training Images</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">10</div>
+        <div class="stat-lbl">Land-Use Classes</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">~90%</div>
+        <div class="stat-lbl">Validation Accuracy</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">64px</div>
+        <div class="stat-lbl">Input Resolution</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ── -->
+<footer class="site-footer">
+  <p>EuroSAT CNN Classifier · Built with TensorFlow & Flask · Dataset: <a href="https://github.com/phelber/EuroSAT" target="_blank">EuroSAT</a></p>
+</footer>
+
+<script src="/static/js/main.js"></script>
+</body>
+</html>
